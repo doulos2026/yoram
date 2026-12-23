@@ -8,21 +8,29 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="전자요람">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#15335a">
+<meta name="theme-color" content="#eee9dd">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-  html,body{margin:0;height:100%;background:#fff;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+  html,body{margin:0;height:100%;background:#eee9dd;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
   iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+  #splash{position:fixed;inset:0;z-index:5;background:#eee9dd;display:flex;align-items:center;justify-content:center;transition:opacity .4s}
+  #splash img{width:min(80vw,420px);height:auto}
+  #splash.hide{opacity:0;pointer-events:none}
   #install{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:none;z-index:9;font:inherit;font-size:15px;font-weight:700;padding:12px 20px;border-radius:24px;border:0;background:#15335a;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
 <!-- ▼ 아래 따옴표 안에 요람 웹앱 주소(…/exec)가 들어갑니다 -->
 <iframe id="app" src="https://script.google.com/macros/s/AKfycbxjLNU3YrDc-STzpCTyaJac2YFLbgkHpyrEzuhbotGqI8NfnhttpjoLViSZRb-nKelS/exec" allow="clipboard-write" title="2027 서울보은교회 전자요람"></iframe>
+<div id="splash"><img src="icon-512.png" alt="서울보은교회"></div>
 <button id="install">📲 전자요람 앱 설치</button>
 <script>
+  // 요람이 다 뜰 때까지 같은 바탕색 로고 화면을 보여 줌
+  const sp=document.getElementById('splash'),hideSp=()=>sp.classList.add('hide');
+  document.getElementById('app').addEventListener('load',()=>setTimeout(hideSp,300));
+  setTimeout(hideSp,10000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
   let ev=null;const b=document.getElementById('install');
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.style.display='block'});
