@@ -23,7 +23,7 @@
 </head>
 <body>
 <!-- ▼ 아래 따옴표 안에 요람 웹앱 주소(…/exec)가 들어갑니다 -->
-<iframe id="app" src="https://script.google.com/macros/s/AKfycbxjLNU3YrDc-STzpCTyaJac2YFLbgkHpyrEzuhbotGqI8NfnhttpjoLViSZRb-nKelS/exec" allow="clipboard-write" title="2027 서울보은교회 전자요람"></iframe>
+<iframe id="app" src="https://script.google.com/macros/s/AKfycbxjLNU3YrDc-STzpCTyaJac2YFLbgkHpyrEzuhbotGqI8NfnhttpjoLViSZRb-nKelS/exec?app=1" allow="clipboard-write" title="2027 서울보은교회 전자요람"></iframe>
 <div id="splash"><img src="icon2-512.png" alt="서울보은교회"></div>
 <button id="install">📲 전자요람 앱 설치</button>
 <script>
@@ -31,6 +31,8 @@
   const sp=document.getElementById('splash'),hideSp=()=>sp.classList.add('hide');
   document.getElementById('app').addEventListener('load',()=>setTimeout(hideSp,300));
   setTimeout(hideSp,10000);
+  // 요람 안에서 누른 전화·문자 링크를 여기서 엶 (설치용 앱에서도 전화가 걸리도록)
+  window.addEventListener('message',e=>{const h=e.data&&e.data.yoramLink;if(typeof h==='string'&&/^(tel|sms):/.test(h))location.href=h});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
   let ev=null;const b=document.getElementById('install');
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.style.display='block'});
