@@ -28,7 +28,7 @@
 <button id="install">📲 전자요람 앱 설치</button>
 <script>
   // 요람이 다 뜰 때까지 같은 바탕색 로고 화면을 보여 줌
-  const sp=document.getElementById('splash'),hideSp=()=>{sp.classList.add('hide');document.querySelector('meta[name=theme-color]').content='#eee9dd'};
+  const sp=document.getElementById('splash'),hideSp=()=>sp.classList.add('hide');
   document.getElementById('app').addEventListener('load',()=>setTimeout(hideSp,300));
   setTimeout(hideSp,10000);
   // 요람 안에서 누른 전화·문자 링크를 여기서 엶 (설치용 앱에서도 전화가 걸리도록)
