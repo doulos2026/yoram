@@ -1,0 +1,24 @@
+name: 윈도우용 업데이트 시험
+on:
+  workflow_dispatch:
+    inputs:
+      from: { description: '먼저 설치할 이전 버전 (예 v1.0.0)', required: true }
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - shell: bash
+        env: { GH_TOKEN: '${{ github.token }}', FROM: '${{ inputs.from }}' }
+        run: |
+          gh release download "$FROM" -p Yoram-Setup.exe -D old
+          npm i --no-save --prefix windows/test playwright-core@1
+          node windows/test/update-e2e.js old/Yoram-Setup.exe "$(gh release view --json tagName -q .tagName)"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots }

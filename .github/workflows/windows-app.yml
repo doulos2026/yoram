@@ -1,0 +1,34 @@
+name: 윈도우용 프로그램 만들기
+on:
+  push:
+    branches: [main]
+    paths: ['windows/**', '.github/workflows/windows-app.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: windows-app
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: windows, shell: bash } }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - id: v
+        run: |
+          V=v$(node -p "require('./package.json').version"); echo "tag=$V" >> $GITHUB_OUTPUT
+          if [ "$(gh release view $V --json isDraft -q .isDraft 2>/dev/null)" = "false" ]; then echo "new=no" >> $GITHUB_OUTPUT; else echo "new=yes" >> $GITHUB_OUTPUT; fi
+      - if: steps.v.outputs.new == 'yes'
+        run: npx electron-builder --win --publish never
+      # 파일을 모두 올린 다음에 공개해서, 덜 올라간 새 버전이 보이지 않게 함
+      - if: steps.v.outputs.new == 'yes'
+        run: |
+          T=${{ steps.v.outputs.tag }}
+          gh release delete $T --yes 2>/dev/null || true
+          gh release create $T --draft --target $GITHUB_SHA --title "전자요람 윈도우용 ${T#v}" --notes "Yoram-Setup.exe를 받아 실행하면 설치됩니다." dist/Yoram-Setup.exe dist/Yoram-Setup.exe.blockmap dist/latest.yml
+          gh release edit $T --draft=false --latest

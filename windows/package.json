@@ -1,0 +1,71 @@
+{
+  "name": "yoram-windows",
+  "productName": "전자요람",
+  "version": "1.0.0",
+  "private": true,
+  "description": "2027 서울보은교회 전자요람",
+  "author": "서울보은교회",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/links.test.js"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "build": {
+    "appId": "kr.boeun.yoram",
+    "productName": "전자요람",
+    "executableName": "Yoram",
+    "artifactName": "Yoram-Setup.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "links.js",
+      "ui/**",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "ko",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "전자요람",
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "ko_KR"
+      ],
+      "language": "1042",
+      "runAfterFinish": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "doulos2026",
+        "repo": "yoram",
+        "releaseType": "draft"
+      }
+    ]
+  }
+}

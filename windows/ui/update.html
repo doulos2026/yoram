@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'">
+<title>전자요람 업데이트</title>
+<style>
+html,body{margin:0;height:100%;background:#fff;color:#3a2e25;font-family:"Malgun Gothic","Noto Sans CJK KR",sans-serif;user-select:none;word-break:keep-all}
+body{box-sizing:border-box;border:1px solid #cfc6bd;padding:26px 28px 24px;display:flex;flex-direction:column;-webkit-app-region:drag}
+.top{display:flex;gap:16px;align-items:center}img{width:60px;height:60px;border-radius:13px}
+h1{font-size:19px;margin:0 0 5px}p{margin:0;font-size:14px;line-height:1.55;color:#6b5d51}
+.bar{height:10px;border-radius:5px;background:#ece7e1;overflow:hidden;margin-top:26px}.bar i{display:block;height:100%;width:0;background:#5e4a3a;transition:width .3s}
+.btns{margin-top:auto;display:flex;gap:10px;justify-content:flex-end}
+button{-webkit-app-region:no-drag;font:inherit;font-size:15px;font-weight:700;padding:11px 22px;border-radius:9px;border:1px solid #cfc6bd;background:#fff;color:#5e4a3a;cursor:pointer}
+button.main{background:#5e4a3a;border-color:#5e4a3a;color:#fff}button:focus-visible{outline:3px solid #9ec1ea}
+[hidden]{display:none!important}
+</style></head><body>
+<div class="top"><img src="icon.png" alt=""><div><h1 id="t"></h1><p id="d"></p></div></div>
+<div class="bar" id="bar" hidden><i id="fill"></i></div>
+<div class="btns"><button id="later"></button><button id="go" class="main">업데이트</button></div>
+<script src="update.js"></script></body></html>
