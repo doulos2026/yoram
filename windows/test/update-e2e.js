@@ -7,7 +7,7 @@ const dir = path.join(process.env.LOCALAPPDATA, 'Programs', 'yoram-windows');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ver = () => { try { return execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Item '${exe()}').VersionInfo.ProductVersion`]).toString().trim(); } catch { return ''; } };
 function exe() {
-  for (const d of [dir, path.join(process.env.LOCALAPPDATA, 'Programs', '전자요람')]) if (fs.existsSync(path.join(d, 'Yoram.exe'))) return path.join(d, 'Yoram.exe');
+  for (const d of [dir, path.join(process.env.LOCALAPPDATA, 'Programs', 'Yoram')]) if (fs.existsSync(path.join(d, 'Yoram.exe'))) return path.join(d, 'Yoram.exe');
   throw new Error('설치된 프로그램을 찾지 못함: ' + fs.readdirSync(path.dirname(dir)));
 }
 // 윈도우 화면을 작게 찍어 기록에 남김 (로그인 전 화면이라 개인정보 없음)
