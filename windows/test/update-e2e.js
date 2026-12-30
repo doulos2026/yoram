@@ -10,6 +10,14 @@ function exe() {
   for (const d of [dir, path.join(process.env.LOCALAPPDATA, 'Programs', '전자요람')]) if (fs.existsSync(path.join(d, 'Yoram.exe'))) return path.join(d, 'Yoram.exe');
   throw new Error('설치된 프로그램을 찾지 못함: ' + fs.readdirSync(path.dirname(dir)));
 }
+// 윈도우 화면을 작게 찍어 기록에 남김 (로그인 전 화면이라 개인정보 없음)
+function desk(name) {
+  try {
+    const f = path.resolve('shots', name + '.jpg');
+    execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -A System.Windows.Forms,System.Drawing;$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;[Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size);$i.Save('${f}',[Drawing.Imaging.ImageFormat]::Jpeg)`]);
+    console.log('SHOT ' + name + ' ' + fs.readFileSync(f).toString('base64'));
+  } catch (e) { console.log('화면 찍기 실패', name, e.message); }
+}
 const running = () => execFileSync('tasklist', ['/FI', 'IMAGENAME eq Yoram.exe']).toString().includes('Yoram.exe');
 const kill = () => { try { execFileSync('taskkill', ['/IM', 'Yoram.exe']); } catch {} };
 async function open() {
@@ -52,7 +60,10 @@ async function frameId(p, set) {
   b = await open(); p = await page(b, 'github.io/yoram', 30);
   const kept = await frameId(p, null);
   await p.screenshot({ path: 'shots/3-after.png' });
+  await sleep(8000); desk('after');
   console.log('저장값 유지', kept === mark, kept);
   if (kept !== mark) throw new Error('저장값이 사라짐');
-  kill(); process.exit(0);
+  kill(); await sleep(3000);
+  if (process.argv[4]) { spawn(path.resolve(process.argv[4]), [], { detached: true, stdio: 'ignore' }).unref(); await sleep(12000); desk('wizard'); }
+  process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

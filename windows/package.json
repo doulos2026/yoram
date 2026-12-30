@@ -1,7 +1,7 @@
 {
   "name": "yoram-windows",
   "productName": "전자요람",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "description": "2027 서울보은교회 전자요람",
   "author": "서울보은교회",
@@ -47,7 +47,7 @@
       "icon": "build/icon.ico"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
@@ -57,7 +57,9 @@
         "ko_KR"
       ],
       "language": "1042",
-      "runAfterFinish": true
+      "runAfterFinish": true,
+      "allowToChangeInstallationDirectory": true,
+      "include": "build/installer.nsh"
     },
     "publish": [
       {

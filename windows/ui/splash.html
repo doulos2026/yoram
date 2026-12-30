@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>전자요람</title><style>
+html,body{margin:0;height:100%;background:#e8f2fd;color:#15335a;font-family:"Malgun Gothic","Noto Sans CJK KR",sans-serif;user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;-webkit-app-region:drag;border:1px solid #c3d4e8;box-sizing:border-box}
+img{width:170px;border-radius:36px}h1{font-size:19px;margin:22px 0 6px}p{margin:0;font-size:13px;color:#4d6686}
+.b{width:170px;height:4px;border-radius:2px;background:#cbdcee;overflow:hidden;margin:20px 0 14px}.b i{display:block;width:40%;height:100%;background:#15335a;animation:m 1.3s infinite ease-in-out}
+@keyframes m{from{transform:translateX(-110%)}to{transform:translateX(270%)}}
+</style></head><body><img src="icon.png" alt=""><h1>2027 서울보은교회 전자요람</h1><div class="b"><i></i></div><p id="v">여는 중입니다</p>
+<script>document.getElementById('v').textContent='여는 중입니다 · 버전 '+new URLSearchParams(location.search).get('v')</script></body></html>

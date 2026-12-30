@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https://*.googleusercontent.com; style-src 'unsafe-inline'; script-src 'self'">
+<title>인쇄 미리보기</title><style>
+@page{size:A5 portrait;margin:0}*{box-sizing:border-box}
+html,body{margin:0;background:#d9d6d0;color:#222;font-family:"Malgun Gothic","Noto Sans CJK KR",sans-serif;-webkit-print-color-adjust:exact}
+.bar{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #cfc6bd;padding:10px 16px;display:flex;gap:10px;align-items:center;font-size:14px;color:#6e5f53}.bar span{flex:1}
+.bar button{font:inherit;font-weight:700;padding:8px 20px;border-radius:8px;border:1px solid #cfc6bd;background:#fff;color:#5e4a3a}.bar button.main{background:#5e4a3a;color:#fff}.bar button:disabled{opacity:.45}
+#pages{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;padding:20px}
+.pg{width:148mm;height:209.8mm;background:#fff;padding:11mm 10mm 0;position:relative;overflow:hidden;break-after:page;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+.hd{display:flex;justify-content:space-between;align-items:baseline;border-bottom:.3mm solid #5e4a3a;padding-bottom:2mm;margin-bottom:6mm}.hd b{font-size:13pt;color:#5e4a3a}.hd span{font-size:7pt;color:#777}
+.row{display:grid;grid-template-columns:repeat(4,25mm);column-gap:9.33mm;margin-bottom:6mm}.row.big{grid-template-columns:repeat(3,29mm);column-gap:7mm}
+.c{text-align:center;height:50mm}.big .c{height:52mm}
+.f{width:100%;aspect-ratio:3/4;border-radius:1.6mm;overflow:hidden;background:#ececec;display:flex;align-items:center;justify-content:center;font-size:6.5pt;color:#999;margin-bottom:1.6mm}.f img{width:100%;height:100%;object-fit:cover}
+.n{font-size:9.5pt;font-weight:700;line-height:1.35}.j{font-size:7pt;color:#5e4a3a;line-height:1.5}.z{font-size:6.2pt;color:#666;line-height:1.4;white-space:nowrap;margin:0 -4mm}
+.no{position:absolute;bottom:7mm;left:0;right:0;text-align:center;font-size:6.5pt;color:#999}
+@media print{.bar{display:none}html,body{background:#fff}#pages{display:block;padding:0}.pg{box-shadow:none;margin:0}.pg:last-child{break-after:auto}}
+</style></head><body><div class="bar"><span id="info">준비하고 있습니다</span><button id="pdf" disabled>PDF로 저장</button><button id="go" class="main" disabled>인쇄</button></div>
+<div id="pages"></div><script src="print.js"></script></body></html>
