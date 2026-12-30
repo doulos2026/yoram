@@ -3,6 +3,7 @@
 // 프로그램은 요람 주소만 열고, 명단은 로그인한 뒤 요람에서 받아 옵니다.
 const { app, BrowserWindow, Menu, WebContentsView, dialog, ipcMain, screen, session, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { classifyLink } = require('./links');
@@ -16,7 +17,7 @@ app.setPath('userData', path.join(app.getPath('appData'), 'BoeunYoram'));
 app.setAppUserModelId('kr.boeun.yoram');
 app.userAgentFallback = app.userAgentFallback.replace(/\s(yoram-windows|전자요람|Electron)\/\S+/g, '');
 
-const TITLE = 36, MENU = 30, TOOLS = 46, BOTTOM = 28; // 제목줄, 메뉴 줄(관리자만), 단추 줄, 상태줄 높이 (ui/shell.html과 같게)
+const TITLE = 36, MENU = 30, TOOLS = 46, BOTTOM = 28; // 제목줄, 메뉴 줄(정해진 분만), 단추 줄, 상태줄 높이 (ui/shell.html과 같게)
 const BROWN = '#5e4a3a';
 let win = null, view = null, splash = null, updateWin = null, printWin = null;
 let pending = null, postponed = false, updating = false;
@@ -144,6 +145,14 @@ async function inYoram(code) {
   }
   return null;
 }
+// 위쪽 메뉴를 볼 분. 공개되는 코드라 이름 대신 알아볼 수 없게 바꾼 값만 적음 (관리자 등급도 함께 확인)
+const MENU_FOR = ['2c31fb9163bc31f0422572ba7b0b45cee42b1d7459befb086035aabc5f5e1760'];
+let lastName = null, lastHit = false;
+function menuFor(role, name) {
+  if (role !== '관리자') return false;
+  if (name !== lastName) { lastName = name; lastHit = MENU_FOR.includes(crypto.scryptSync(String(name).replace(/\s/g, '').normalize('NFC'), 'boeun-yoram-menu', 32).toString('hex')); }
+  return lastHit;
+}
 const DESKTOP = fs.readFileSync(ui('desktop.js'), 'utf8');
 let watching = false, triedPc = false, query = '', hint = '';
 // 위쪽 검색 칸에 친 글자를 요람의 이름 검색에 넣음
@@ -152,11 +161,11 @@ async function watch() {
   if (watching || !win) return;
   watching = true;
   try {
-    const r = await inYoram('({ok:LOADED||!!list.querySelector(".msg br"),role:USER?USER.role:"",pc:!!window.__pc,q:q.value,hint:q.placeholder})');
+    const r = await inYoram('({ok:LOADED||!!list.querySelector(".msg br"),role:USER?USER.role:"",name:USER?USER.name:"",pc:!!window.__pc,q:q.value,hint:q.placeholder})');
     if (r) {
       if (!r.pc && !triedPc) { triedPc = true; await inYoram(DESKTOP); } // 창을 꽉 채우는 세 칸 화면
       query = r.q; hint = r.hint;
-      setAdmin(r.role === '관리자');
+      setAdmin(menuFor(r.role, r.name));
       if (r.ok && !ready) reveal();
       if (admin && !links) {
         links = {};

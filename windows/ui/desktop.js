@@ -20,22 +20,46 @@ html,body{height:100%;overflow:hidden}body{background:var(--bg)}
 #pcn button:focus-visible,#pcd button:focus-visible{outline:2px solid #9ec1ea}
 #pcl #who{margin:0;padding:10px 12px;border-top:1px solid var(--line);opacity:1;flex-wrap:wrap;background:var(--bg)}#pcl #who .badge{background:var(--soft);color:var(--ink)}#pcl #who button{color:var(--ink);border-color:#cfc6bd;background:#fff}
 #list{position:fixed;left:216px;right:0;top:0;bottom:0;overflow-y:auto;padding:4px 22px 90px}
-#pcd{position:fixed;right:0;top:0;bottom:0;width:316px;background:#fff;border-left:1px solid var(--line);overflow-y:auto;padding:22px 20px;display:none}
-body.pcd #pcd{display:block}body.pcd #list{right:316px}
-#pcd .top{flex-direction:column;text-align:center;gap:12px}#pcd .top .ph{width:186px;flex:none}#pcd dl{grid-template-columns:70px 1fr;font-size:15px}#pcd dd{overflow-wrap:anywhere}#pcd dd input{font-size:15px}
+#pcd{position:fixed;right:0;top:0;bottom:0;width:var(--dw);background:#fff;border-left:1px solid var(--line);overflow-y:auto;padding:22px 20px;display:none}
+body.pcd #pcd{display:block}body.pcd #list{right:var(--dw)}
+html{--dw:min(var(--dwset,316px),calc(100vw - 216px - 280px))}
+#pcs{position:fixed;top:0;bottom:0;right:calc(var(--dw) - 5px);width:10px;cursor:col-resize;z-index:6;display:none;touch-action:none}body.pcd #pcs{display:block}
+#pcs::before{content:"";position:absolute;left:3px;top:0;bottom:0;width:3px;background:transparent}#pcs::after{content:"";position:absolute;left:2px;top:50%;width:5px;height:42px;margin-top:-21px;border-radius:3px;background:#c4b7aa}
+#pcs:hover::before,#pcs.on::before,#pcs:focus-visible::before{background:var(--accent)}#pcs:hover::after,#pcs.on::after{background:var(--accent)}#pcs:focus{outline:0}
+body.pcz{cursor:col-resize;user-select:none}
+#pcd .top{flex-direction:column;text-align:center;gap:12px}#pcd .top .ph{width:min(68%,360px);flex:none}#pcd dl{grid-template-columns:70px 1fr;font-size:15px}#pcd dd{overflow-wrap:anywhere}#pcd dd input{font-size:15px}
 #pcd .none{color:var(--sub);font-size:14px;line-height:1.7;text-align:center;padding-top:42%;word-break:keep-all}
 .grid{grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:12px}.card:hover{border-color:#b9a898}.card.pcs{outline:3px solid var(--accent);outline-offset:-3px}
 .home{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));max-width:980px;margin:22px auto 0}.home button:last-child:nth-child(odd){grid-column:auto}
 body.pct #list>*{max-width:820px;margin-left:auto;margin-right:auto}
 .smsbar .smsbtn{flex:0 0 auto}.pickhint{text-align:left}
-.selbar{left:216px}body.pcd .selbar{right:316px}.selbar div{max-width:none}
+.selbar{left:216px}body.pcd .selbar{right:var(--dw)}.selbar div{max-width:none}
 .dim{align-items:center}.sheet{max-width:460px;border-radius:14px;max-height:88vh}
-@media(max-width:759px){#pcl{width:176px}#list{left:176px;padding:4px 14px 90px}.selbar{left:176px}#pcd,body.pcd #pcd{display:none}body.pcd #list,body.pcd .selbar{right:0}}
+@media(max-width:759px){#pcl{width:176px}#list{left:176px;padding:4px 14px 90px}.selbar{left:176px}#pcd,body.pcd #pcd,body.pcd #pcs{display:none}body.pcd #list,body.pcd .selbar{right:0}}
 ::-webkit-scrollbar{width:12px}::-webkit-scrollbar-thumb{background:#cbc1b6;border-radius:6px;border:3px solid transparent;background-clip:content-box}::-webkit-scrollbar-thumb:hover{background-color:#a99b8d}`;
   document.head.append(css);
 
   const left = document.createElement('aside'), nav = document.createElement('div'), right = document.createElement('aside');
   left.id = 'pcl'; nav.id = 'pcn'; right.id = 'pcd'; left.append(nav, $('who')); document.body.append(left, right);
+
+  // 명단과 정보 칸 사이의 경계: 끌어서 너비 조절, 두 번 누르면 처음 너비로. 맞춘 너비는 이 컴퓨터에 저장됨
+  const split = document.createElement('div'), root = document.documentElement, BASE = 316;
+  split.id = 'pcs'; split.tabIndex = 0; split.title = '끌어서 너비를 조절합니다 (두 번 누르면 처음 너비로)';
+  split.setAttribute('role', 'separator'); split.setAttribute('aria-orientation', 'vertical'); split.setAttribute('aria-label', '명단과 정보 칸 너비 조절');
+  document.body.append(split);
+  const setW = (w, keep) => {
+    w = Math.round(Math.max(240, Math.min(w, innerWidth - 216 - 280))); root.style.setProperty('--dwset', w + 'px');
+    if (keep) try { localStorage.setItem('yoram_pcw', w); } catch {}
+  };
+  try { const w = +localStorage.getItem('yoram_pcw'); if (w >= 240) root.style.setProperty('--dwset', w + 'px'); } catch {}
+  split.onpointerdown = e => { if (e.button) return; e.preventDefault(); split.setPointerCapture(e.pointerId); split.classList.add('on'); document.body.classList.add('pcz'); };
+  split.onpointermove = e => { if (split.classList.contains('on')) setW(innerWidth - e.clientX); };
+  split.onpointerup = split.onpointercancel = split.onlostpointercapture = () => {
+    if (!split.classList.contains('on')) return;
+    split.classList.remove('on'); document.body.classList.remove('pcz'); setW(right.offsetWidth, true);
+  };
+  split.ondblclick = () => setW(BASE, true);
+  split.onkeydown = e => { const d = e.key === 'ArrowLeft' ? 20 : e.key === 'ArrowRight' ? -20 : 0; if (d && !e.altKey) { e.preventDefault(); setW(right.offsetWidth + d, true); } };
   // 요람은 창 전체를 스크롤하므로, 같은 명령이 가운데 칸을 움직이게 함
   window.scrollTo = (a, b) => list.scrollTo(a && typeof a === 'object' ? a : { left: a, top: b });
   Object.defineProperty(window, 'scrollY', { configurable: true, get: () => list.scrollTop });
