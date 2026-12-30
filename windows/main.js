@@ -187,10 +187,17 @@ function tell() {
 }
 function say(message) { dialog.showMessageBox(win, { type: 'info', title: '전자요람', message, buttons: ['확인'], noLink: true }); }
 
+// 처음 화면: 이미 받아 둔 명단으로 바로 그림. 요람이 아직 안 떴거나 인터넷이 끊긴 화면이면 새로 불러옴
+async function goHome() {
+  const ok = ready && await inYoram(`(()=>{if(!LOADED)return false;$("dim").classList.remove("show");if(PICK)setPick(false);
+    if(window.__pc)shut();cur="전체";q.value="";render();window.scrollTo(0,0);return true})()`);
+  if (!ok) openHome();
+}
 function goBack() { const h = view.webContents.navigationHistory; if (h.canGoBack()) h.goBack(); }
 function zoom(d) { const w = view.webContents; w.setZoomLevel(d ? Math.max(-3, Math.min(5, w.getZoomLevel() + d)) : 0); }
 function act(what) {
-  if (what === 'home' || what === 'reload') openHome();
+  if (what === 'home') goHome();
+  else if (what === 'reload') openHome();
   else if (what === 'back') goBack();
   else if (what === 'in') zoom(0.5);
   else if (what === 'out') zoom(-0.5);
@@ -215,14 +222,14 @@ function rightMenu(wc, p) {
   if (p.isEditable) t.push({ label: '잘라내기', role: 'cut', enabled: !!sel });
   if (p.isEditable || sel) t.push({ label: '복사', role: 'copy', enabled: !!sel });
   if (p.isEditable) t.push({ label: '붙여넣기', role: 'paste' }, { label: '모두 선택', role: 'selectAll' });
-  if (!t.length) t.push({ label: '뒤로', enabled: wc.navigationHistory.canGoBack(), click: goBack }, { label: '처음 화면', click: openHome }, { label: '새로고침', click: openHome });
+  if (!t.length) t.push({ label: '뒤로', enabled: wc.navigationHistory.canGoBack(), click: goBack }, { label: '처음 화면', click: goHome }, { label: '새로고침', click: openHome });
   Menu.buildFromTemplate(t).popup({ window: win });
 }
 function menuItems(name) {
   const L = links || {};
   const go = (label, url) => ({ label, visible: !!url, click: () => { if (/^https:\/\/(docs|drive)\.google\.com\//.test(url)) openOutside(url); } });
   if (name === 'yoram') return [
-    { label: '처음 화면', accelerator: 'Alt+Home', click: openHome },
+    { label: '처음 화면', accelerator: 'Alt+Home', click: goHome },
     { label: '뒤로', accelerator: 'Alt+Left', click: goBack },
     { label: '새로고침', accelerator: 'F5', click: openHome },
     { type: 'separator' },
