@@ -1,3 +1,4 @@
+// 기록이 공개되므로 화면을 찍거나 명단 내용을 남기지 말 것 (구역 이름에도 사람 이름이 있음)
 // 이전 버전을 설치하고 [업데이트]를 눌러, 새 버전으로 다시 열리고 저장값이 남는지 확인 (GitHub Actions 윈도우에서 실행)
 const { execFileSync, spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -9,14 +10,6 @@ const ver = () => { try { return execFileSync('powershell', ['-NoProfile', '-Com
 function exe() {
   for (const d of [dir, path.join(process.env.LOCALAPPDATA, 'Programs', 'Yoram')]) if (fs.existsSync(path.join(d, 'Yoram.exe'))) return path.join(d, 'Yoram.exe');
   throw new Error('설치된 프로그램을 찾지 못함: ' + fs.readdirSync(path.dirname(dir)));
-}
-// 윈도우 화면을 작게 찍어 기록에 남김 (로그인 전 화면이라 개인정보 없음)
-function desk(name) {
-  try {
-    const f = path.resolve('shots', name + '.jpg');
-    execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -A System.Windows.Forms,System.Drawing;$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;[Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size);$i.Save('${f}',[Drawing.Imaging.ImageFormat]::Jpeg)`]);
-    console.log('SHOT ' + name + ' ' + fs.readFileSync(f).toString('base64'));
-  } catch (e) { console.log('화면 찍기 실패', name, e.message); }
 }
 const running = () => execFileSync('tasklist', ['/FI', 'IMAGENAME eq Yoram.exe']).toString().includes('Yoram.exe');
 const kill = () => { try { execFileSync('taskkill', ['/IM', 'Yoram.exe']); } catch {} };
@@ -40,16 +33,13 @@ async function frameId(p, set) {
   return null;
 }
 (async () => {
-  fs.mkdirSync('shots', { recursive: true });
   execFileSync(path.resolve(setup), ['/S']);
   await sleep(3000); kill(); await sleep(2000);
   const before = ver(); console.log('설치된 버전', before);
   let b = await open(), p = await page(b, 'github.io/yoram', 30);
   const mark = 'keep-' + Date.now();
   console.log('요람 화면에 값 저장', await frameId(p, mark));
-  await p.screenshot({ path: 'shots/1-main.png' });
   const u = await page(b, 'update.html', 60); await sleep(1000);
-  await u.screenshot({ path: 'shots/2-update.png' });
   await u.click('#go');
   const want = latest.replace(/^v/, '');
   let ok = false;
@@ -59,11 +49,9 @@ async function frameId(p, set) {
   await sleep(5000); kill(); await sleep(3000);
   b = await open(); p = await page(b, 'github.io/yoram', 30);
   const kept = await frameId(p, null);
-  await p.screenshot({ path: 'shots/3-after.png' });
-  await sleep(8000); desk('after');
+  await sleep(8000);
   console.log('저장값 유지', kept === mark, kept);
   if (kept !== mark) throw new Error('저장값이 사라짐');
   kill(); await sleep(3000);
-  if (process.argv[4]) { spawn(path.resolve(process.argv[4]), [], { detached: true, stdio: 'ignore' }).unref(); await sleep(12000); desk('wizard'); }
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

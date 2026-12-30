@@ -17,9 +17,5 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}', FROM: '${{ inputs.from }}' }
         run: |
           gh release download "$FROM" -p Yoram-Setup.exe -D old
-          gh release download -p Yoram-Setup.exe -D new
           npm i --no-save --prefix windows/test playwright-core@1
-          node windows/test/update-e2e.js old/Yoram-Setup.exe "$(gh release view --json tagName -q .tagName)" new/Yoram-Setup.exe
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: shots, path: shots }
+          node windows/test/update-e2e.js old/Yoram-Setup.exe "$(gh release view --json tagName -q .tagName)"
