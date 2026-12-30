@@ -121,7 +121,7 @@ function openHome() { cover(); view.webContents.loadURL(HOME).catch(() => {}); }
 
 // 요람이 다 뜰 때까지는 웹 로딩 화면 대신 로고를 보여 줌
 function cover() {
-  ready = false; triedPc = false; query = ''; setAdmin(false);
+  ready = false; triedPc = false; watching = 0; query = ''; setAdmin(false);
   view.setVisible(false);
   clearTimeout(readyTimer); readyTimer = setTimeout(reveal, 15000);
 }
@@ -137,7 +137,12 @@ function reveal() {
 
 // ---------- 요람 화면과 이어지는 곳 ----------
 // 메뉴를 보이고 숨기는 것은 편의일 뿐이고, 실제 권한은 요람 서버가 매번 확인합니다.
-async function inYoram(code) {
+// 묻는 사이에 화면이 새로 불러와지면 답이 영영 안 오므로, 정해진 시간만 기다림
+function inYoram(code, wait = 4000) {
+  let t;
+  return Promise.race([askYoram(code), new Promise(ok => { t = setTimeout(ok, wait, null); })]).finally(() => clearTimeout(t));
+}
+async function askYoram(code) {
   if (!view) return null;
   for (const f of view.webContents.mainFrame.framesInSubtree) {
     if (!/^https:\/\/[\w-]+\.googleusercontent\.com$/.test(f.origin || '')) continue;
@@ -154,27 +159,28 @@ function menuFor(role, name) {
   return lastHit;
 }
 const DESKTOP = fs.readFileSync(ui('desktop.js'), 'utf8');
-let watching = false, triedPc = false, query = '', hint = '';
+let watching = 0, round = 0, triedPc = false, query = '', hint = '';
 // 위쪽 검색 칸에 친 글자를 요람의 이름 검색에 넣음
 function find(text) { inYoram(`(()=>{if(q.value===${JSON.stringify(text)})return;q.value=${JSON.stringify(text)};q.oninput()})()`); }
 async function watch() {
   if (watching || !win) return;
-  watching = true;
+  const me = watching = ++round;
   try {
     const r = await inYoram('({ok:LOADED||!!list.querySelector(".msg br"),role:USER?USER.role:"",name:USER?USER.name:"",pc:!!window.__pc,q:q.value,hint:q.placeholder})');
+    if (me !== watching) return; // 그사이 새로 불러왔으면 옛 화면의 답은 버림
     if (r) {
       if (!r.pc && !triedPc) { triedPc = true; await inYoram(DESKTOP); } // 창을 꽉 채우는 세 칸 화면
       query = r.q; hint = r.hint;
       setAdmin(menuFor(r.role, r.name));
       if (r.ok && !ready) reveal();
-      if (admin && !links) {
+      if (admin && !links && me === watching) {
         links = {};
         const got = await inYoram(`new Promise(ok=>{const g=google.script.run;if(!g.getAdminLinks)return ok(null);
           g.withSuccessHandler(ok).withFailureHandler(()=>ok(null)).getAdminLinks(TOKEN)})`);
-        if (admin && got) links = got;
+        if (admin && got && me === watching) links = got;
       }
     } else if (ready) setAdmin(false);
-  } finally { watching = false; tell(); }
+  } finally { if (me === watching) watching = 0; tell(); }
 }
 function setAdmin(on) {
   if (admin === on) return;

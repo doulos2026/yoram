@@ -104,13 +104,79 @@ body.pct #list>*{max-width:820px;margin-left:auto;margin-right:auto}
 
   function sync() {
     const who = USER ? USER.name + USER.role : '';
-    if (forData !== DATA || who !== forUser) { forData = DATA; forUser = who; empty(); } // 로그인·로그아웃하면 보던 정보를 지움
+    if (forData !== DATA || who !== forUser) { forData = DATA; forUser = who; empty(); setTimeout(early, 0); } // 로그인·로그아웃하면 보던 정보를 지움
     const text = cur !== '전체' && (FT === 'hist' || FT === 'law'), find = !!q.value.trim();
     document.body.classList.toggle('pct', text && !find);
     document.body.classList.toggle('pcd', find || (cur !== '전체' && !text));
     drawNav(); mark();
     console.debug('yoram:changed'); // 위쪽 검색 칸과 단추를 바로 맞추게 함
   }
+  // ---- 연혁·헌법: 명단이 뜨면 미리 받아 두고, 이 컴퓨터에 담아 두었다가 다음에는 바로 보여 줌 ----
+  // 헌법은 로그인한 분만 봄: 로그인이 확인된 뒤에만 꺼내고, 로그아웃하면 담아 둔 것도 지움
+  const box = {
+    get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+    set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} }
+  };
+  // 서버에 물음. 7초 안에 답이 없으면 한 번 더 물어 먼저 온 답을 씀 (답이 끊겨 끝없이 기다리는 일을 막음)
+  const askServer = (name, args) => new Promise((ok, bad) => {
+    let n = 0, timer = null, end = false;
+    const fin = (f, v) => { if (end) return; end = true; clearTimeout(timer); f(v); };
+    const go = () => {
+      if (end) return;
+      if (++n > 4) { fin(bad, new Error('답이 오지 않습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.')); return; }
+      timer = setTimeout(go, 7000);
+      try { google.script.run.withSuccessHandler(r => fin(ok, r)).withFailureHandler(e => fin(bad, e))[name](...args()); } catch (e) { fin(bad, e); }
+    };
+    go();
+  });
+  const text = t => { if (typeof t !== 'string' || !t) throw new Error('받은 내용이 비어 있습니다.'); return t; };
+  let histFresh = false, lawFresh = false, lawBusy = false, histBusy = false;
+  const canLoad = [typeof histLoad, typeof lawLoad, typeof parseHist, typeof parseLaw].every(t => t === 'function') &&
+    ![typeof HIST, typeof HISTERR, typeof LAW, typeof LAWERR].includes('undefined');
+  const looking = law => (law ? inLaw() : inHist()) || !!q.value.trim();
+  async function getHist() {
+    if (!HIST) { const c = box.get('yoram_hist'); if (c) try { HIST = parseHist(c); } catch { box.set('yoram_hist', ''); } }
+    if (histFresh || histBusy) return;
+    histBusy = true; HISTERR = '';
+    try {
+      const t = text(await askServer('getHistory', () => [])), had = HIST && box.get('yoram_hist') === t;
+      histFresh = true;
+      if (!had) { HIST = parseHist(t); box.set('yoram_hist', t); if (looking(false)) render(); }
+    } catch (e) { if (!HIST) { HISTERR = e.message; if (looking(false)) render(); } }
+    histBusy = false;
+  }
+  async function getLawText() {
+    if (!USER) return;
+    if (!LAW) { const c = box.get('yoram_law'); if (c) try { LAW = parseLaw(c); } catch { box.set('yoram_law', ''); } }
+    if (lawFresh || lawBusy) return;
+    lawBusy = true; LAWERR = '';
+    const mine = USER.name, still = () => USER && USER.name === mine;
+    try {
+      let t;
+      try { t = text(await askServer('getLaw', () => [TOKEN])); } catch (e) {
+        if (!KEEP || !still()) throw e; // 오래 켜 두어 로그인 표가 끝났으면 새로 받아 한 번 더
+        applyDir(await askServer('getDirectory', () => [TOKEN, KEEP]));
+        if (!still()) throw e;
+        t = text(await askServer('getLaw', () => [TOKEN]));
+      }
+      if (still()) {
+        const had = LAW && box.get('yoram_law') === t;
+        lawFresh = true;
+        if (!had) { LAW = parseLaw(t); box.set('yoram_law', t); if (looking(true)) render(); }
+      }
+    } catch (e) { if (!LAW && USER) { LAWERR = e.message; if (looking(true)) render(); } }
+    lawBusy = false;
+  }
+  function early() {
+    if (!canLoad || !LOADED) return;
+    if (!USER) { lawFresh = false; box.set('yoram_law', ''); }
+    getHist(); getLawText();
+  }
+  if (canLoad) {
+    window.histLoad = () => { const had = !!HIST; getHist(); if (!had && HIST) setTimeout(() => { if (looking(false)) render(); }, 0); };
+    window.lawLoad = () => { const had = !!LAW; getLawText(); if (!had && LAW) setTimeout(() => { if (looking(true)) render(); }, 0); };
+  }
+
   const _render = render, _openP = openP, _shut = shut, _logout = doLogout;
   window.render = () => { _render(); sync(); };
   window.openP = (i, edit) => {
@@ -121,7 +187,7 @@ body.pct #list>*{max-width:820px;margin-left:auto;margin-right:auto}
     if (edit) { const f = right.querySelector('dd input'); if (f) f.focus(); }
   };
   window.shut = () => { if ($('dim').classList.contains('show')) _shut(); else empty(); };
-  window.doLogout = () => { empty(); _logout(); };
+  window.doLogout = () => { empty(); LAW = null; lawFresh = false; box.set('yoram_law', ''); _logout(); };
   if (typeof showLogin === 'function') {
     const _login = showLogin;
     window.showLogin = () => { _login(); const k = $('sheet').querySelector('.keep'); if (k && k.lastChild) k.lastChild.textContent = k.lastChild.textContent.replace('휴대폰', '컴퓨터'); };
