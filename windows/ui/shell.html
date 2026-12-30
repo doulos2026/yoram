@@ -1,27 +1,30 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'">
 <title>2027 서울보은교회 전자요람</title><style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#f4f2ee;color:#3a2d23;font-family:"Malgun Gothic","Noto Sans CJK KR",sans-serif;user-select:none}
-.title{height:40px;background:#5e4a3a;color:#fff;display:flex;align-items:center;padding:0 150px 0 12px;-webkit-app-region:drag}
-.title img{width:22px;height:22px;border-radius:5px;margin-right:9px}.title b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#menus{display:flex;margin-right:14px}#menus button{-webkit-app-region:no-drag;font:inherit;font-size:14px;color:#fff;background:none;border:0;border-radius:5px;padding:6px 12px;cursor:default}
-#menus button:hover,#menus button:focus-visible{background:rgba(255,255,255,.18);outline:0}
-.tools{height:44px;background:#fff;border-bottom:1px solid #e4ddd5;display:flex;align-items:center;gap:2px;padding:0 8px}
+*{box-sizing:border-box}body{display:flex;flex-direction:column}html,body{margin:0;height:100%;overflow:hidden;background:#f4f2ee;color:#3a2d23;font-family:"Malgun Gothic","Noto Sans CJK KR",sans-serif;user-select:none}
+.title{height:36px;background:#5e4a3a;color:#fff;display:flex;align-items:center;padding:0 150px 0 10px;-webkit-app-region:drag}
+.title img{width:20px;height:20px;border-radius:4px;margin-right:9px}.title b{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menus{height:30px;display:flex;align-items:center;padding:0 6px;background:#fbf9f6}#menus button{font:inherit;font-size:13px;color:#2b211a;background:none;border:0;border-radius:4px;height:24px;padding:0 11px;cursor:default}
+#menus button:hover,#menus button:focus-visible{background:#e9e0d6;outline:0}
+.tools{height:46px;background:#f4f0ea;border-top:1px solid #e9e2d9;border-bottom:1px solid #ddd4ca;display:flex;align-items:center;gap:2px;padding:0 8px}
+#q{margin-left:auto;width:270px;min-width:120px;height:32px;font:inherit;font-size:14px;color:#3a2d23;padding:0 12px;border:1px solid #cfc6bd;border-radius:6px;background:#fff;user-select:text}#q:focus{outline:2px solid #9ec1ea;border-color:transparent}
 .tools button{font:inherit;font-size:13px;color:#3a2d23;background:none;border:1px solid transparent;border-radius:6px;height:32px;padding:0 10px;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.tools button:hover:not(:disabled),.tools button:focus-visible{background:#efe8e0;border-color:#e4ddd5;outline:0}.tools button:disabled{opacity:.35}
+.tools button:hover:not(:disabled),.tools button:focus-visible{background:#fff;border-color:#ddd4ca;outline:0}.tools button:disabled{opacity:.35}
 .tools svg{width:17px;height:17px;fill:none;stroke:#5e4a3a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.sep{width:1px;height:20px;background:#e4ddd5;margin:0 6px}
-.mid{height:calc(100% - 112px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#6e5f53;font-size:14px;gap:16px}.mid img{width:96px;border-radius:22px}
+.title,#menus,.tools,.state{flex:none}.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#6e5f53;font-size:14px;gap:16px}.mid img{width:96px;border-radius:22px}
 .state{height:28px;background:#efe8e0;border-top:1px solid #e4ddd5;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:12px;color:#6e5f53}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4c9a5b;margin-right:7px}.off .dot{background:#c0503f}
 [hidden]{display:none!important}
 </style></head><body>
-<div class="title"><img src="icon.png" alt=""><div id="menus" hidden><button data-m="yoram">요람</button><button data-m="edit">편집</button><button data-m="print">인쇄</button></div><b>2027 서울보은교회 전자요람</b></div>
+<div class="title"><img src="icon.png" alt=""><b>2027 서울보은교회 전자요람</b></div>
+<div id="menus" hidden><button data-m="yoram">요람</button><button data-m="edit">편집</button><button data-m="print">인쇄</button></div>
 <div class="tools">
 <button data-a="back" id="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>뒤로</button>
 <button data-a="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>처음 화면</button>
 <button data-a="reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.6M20 4v4.6h-4.6"/></svg>새로고침</button><span class="sep"></span>
 <button data-a="out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>작게</button>
 <button data-a="in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>크게</button>
+<input id="q" type="search" placeholder="이름 검색" autocomplete="off" spellcheck="false" aria-label="검색">
 </div>
 <div class="mid"><img src="icon.png" alt=""><span>요람을 불러오는 중입니다</span></div>
 <div class="state" id="st"><span><i class="dot"></i><span id="net"></span></span><span id="ver"></span></div>

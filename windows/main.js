@@ -16,7 +16,7 @@ app.setPath('userData', path.join(app.getPath('appData'), 'BoeunYoram'));
 app.setAppUserModelId('kr.boeun.yoram');
 app.userAgentFallback = app.userAgentFallback.replace(/\s(yoram-windows|전자요람|Electron)\/\S+/g, '');
 
-const TOP = 84, BOTTOM = 28;          // 위쪽 줄(제목줄+단추 줄), 아래 상태줄 높이
+const TITLE = 36, MENU = 30, TOOLS = 46, BOTTOM = 28; // 제목줄, 메뉴 줄(관리자만), 단추 줄, 상태줄 높이 (ui/shell.html과 같게)
 const BROWN = '#5e4a3a';
 let win = null, view = null, splash = null, updateWin = null, printWin = null;
 let pending = null, postponed = false, updating = false;
@@ -32,14 +32,15 @@ else {
 // ---------- 창 ----------
 const ui = f => path.join(__dirname, 'ui', f);
 const safe = { contextIsolation: true, sandbox: true, nodeIntegration: false };
-const stateFile = () => path.join(app.getPath('userData'), 'window.json');
+const stateFile = () => path.join(app.getPath('userData'), 'window2.json');
 function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
     const a = screen.getDisplayMatching(s).workArea; // 모니터를 뺀 뒤 화면 밖에서 열리지 않도록
-    if (s.width >= 480 && s.x < a.x + a.width - 80 && s.x + s.width > a.x + 80 && s.y >= a.y - 10 && s.y < a.y + a.height - 80) return s;
+    if (s.width >= 760 && s.x < a.x + a.width - 80 && s.x + s.width > a.x + 80 && s.y >= a.y - 10 && s.y < a.y + a.height - 80) return s;
   } catch {}
-  return { width: 1000, height: 860 };
+  const a = screen.getPrimaryDisplay().workAreaSize;
+  return { width: Math.min(1280, a.width), height: Math.min(860, a.height) };
 }
 function saveState() {
   try { fs.writeFileSync(stateFile(), JSON.stringify({ ...win.getNormalBounds(), max: win.isMaximized() })); } catch {}
@@ -61,9 +62,9 @@ function start() {
 
   const s = loadState();
   win = new BrowserWindow({
-    x: s.x, y: s.y, width: s.width, height: s.height, minWidth: 480, minHeight: 520, show: false,
+    x: s.x, y: s.y, width: s.width, height: s.height, minWidth: 760, minHeight: 520, show: false,
     title: '2027 서울보은교회 전자요람', backgroundColor: '#f4f2ee', icon: ui('icon.png'),
-    titleBarStyle: 'hidden', titleBarOverlay: { color: BROWN, symbolColor: '#ffffff', height: 40 },
+    titleBarStyle: 'hidden', titleBarOverlay: { color: BROWN, symbolColor: '#ffffff', height: TITLE },
     webPreferences: { ...safe, preload: ui('shell-preload.js') }
   });
   win.on('close', saveState);
@@ -97,10 +98,12 @@ function start() {
   });
   wc.on('did-start-navigation', d => { if (d.isMainFrame && !d.isSameDocument && d.url.startsWith(HOME)) cover(); });
   wc.on('before-input-event', keys);
+  wc.on('console-message', d => { if (d.message === 'yoram:changed') watch(); });
   wc.on('context-menu', (_e, p) => rightMenu(wc, p));
 
   ipcMain.on('shell:do', (e, what, x, y) => {
     if (!win || e.sender !== win.webContents) return;
+    if (what === 'find') { find(String(x)); return; }
     if (what.startsWith('menu:')) popMenu(what.slice(5), x, y); else act(what);
   });
   openHome();
@@ -110,14 +113,14 @@ function start() {
 
 function layout() {
   if (!win) return;
-  const [w, h] = win.getContentSize();
-  view.setBounds({ x: 0, y: TOP, width: w, height: Math.max(0, h - TOP - BOTTOM) });
+  const [w, h] = win.getContentSize(), top = TITLE + (admin ? MENU : 0) + TOOLS;
+  view.setBounds({ x: 0, y: top, width: w, height: Math.max(0, h - top - BOTTOM) });
 }
 function openHome() { cover(); view.webContents.loadURL(HOME).catch(() => {}); }
 
 // 요람이 다 뜰 때까지는 웹 로딩 화면 대신 로고를 보여 줌
 function cover() {
-  ready = false; setAdmin(false);
+  ready = false; triedPc = false; query = ''; setAdmin(false);
   view.setVisible(false);
   clearTimeout(readyTimer); readyTimer = setTimeout(reveal, 15000);
 }
@@ -141,13 +144,18 @@ async function inYoram(code) {
   }
   return null;
 }
-let watching = false;
+const DESKTOP = fs.readFileSync(ui('desktop.js'), 'utf8');
+let watching = false, triedPc = false, query = '', hint = '';
+// 위쪽 검색 칸에 친 글자를 요람의 이름 검색에 넣음
+function find(text) { inYoram(`(()=>{if(q.value===${JSON.stringify(text)})return;q.value=${JSON.stringify(text)};q.oninput()})()`); }
 async function watch() {
   if (watching || !win) return;
   watching = true;
   try {
-    const r = await inYoram('({ok:LOADED||!!list.querySelector(".msg br"),role:USER?USER.role:""})');
+    const r = await inYoram('({ok:LOADED||!!list.querySelector(".msg br"),role:USER?USER.role:"",pc:!!window.__pc,q:q.value,hint:q.placeholder})');
     if (r) {
+      if (!r.pc && !triedPc) { triedPc = true; await inYoram(DESKTOP); } // 창을 꽉 채우는 세 칸 화면
+      query = r.q; hint = r.hint;
       setAdmin(r.role === '관리자');
       if (r.ok && !ready) reveal();
       if (admin && !links) {
@@ -161,12 +169,12 @@ async function watch() {
 }
 function setAdmin(on) {
   if (admin === on) return;
-  admin = on; links = null;
+  admin = on; links = null; layout();
   if (!on && printWin) printWin.close();
   tell();
 }
 function tell() {
-  if (win) win.webContents.send('shell:state', { admin, back: view.webContents.navigationHistory.canGoBack(), version: app.getVersion() });
+  if (win) win.webContents.send('shell:state', { admin, query, hint, back: view.webContents.navigationHistory.canGoBack(), version: app.getVersion() });
 }
 function say(message) { dialog.showMessageBox(win, { type: 'info', title: '전자요람', message, buttons: ['확인'], noLink: true }); }
 
@@ -179,6 +187,7 @@ function act(what) {
   else if (what === 'out') zoom(-0.5);
   else if (what === 'reset') zoom(0);
   else if (what === 'full') win.setFullScreen(!win.isFullScreen());
+  else if (what === 'search') { win.webContents.focus(); win.webContents.send('shell:search'); }
   else if (what === 'print' && admin) openPrint(false);
 }
 function keys(e, k) {
@@ -187,7 +196,7 @@ function keys(e, k) {
     k.key === 'F5' || (c && k.key.toLowerCase() === 'r') ? 'reload' : k.key === 'F11' ? 'full' :
     k.alt && k.key === 'ArrowLeft' ? 'back' : k.alt && k.key === 'Home' ? 'home' :
     c && (k.key === '=' || k.key === '+') ? 'in' : c && k.key === '-' ? 'out' : c && k.key === '0' ? 'reset' :
-    c && k.key.toLowerCase() === 'p' ? 'print' : '';
+    c && k.key.toLowerCase() === 'f' ? 'search' : c && k.key.toLowerCase() === 'p' ? 'print' : '';
   if (what) { e.preventDefault(); act(what); }
 }
 
@@ -238,7 +247,7 @@ function popMenu(name, x, y) {
   Menu.buildFromTemplate(menuItems(name)).popup({ window: win, x: Math.round(x), y: Math.round(y) });
 }
 async function editPerson() {
-  const ok = await inYoram(`(()=>{const b=[...document.querySelectorAll("#dim.show #sheet .btns button.main")].find(b=>b.textContent==="수정");if(b)b.click();return !!b||!!document.querySelector("#dim.show #save")})()`);
+  const ok = await inYoram(`(()=>{const b=[...document.querySelectorAll("#dim.show #sheet .btns button.main,#pcd .btns button.main")].find(b=>b.textContent==="수정");if(b)b.click();return !!b||!!document.querySelector("#dim.show #save,#pcd #save")})()`);
   if (!ok) say('고칠 분의 사진을 먼저 누른 다음 다시 골라 주세요.');
 }
 async function pickPeople() {
