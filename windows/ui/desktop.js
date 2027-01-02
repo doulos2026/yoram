@@ -82,7 +82,7 @@ body.pct #list>*{max-width:820px;margin-left:auto;margin-right:auto}
       h += it('h', hd, hd, ppl.length, at('h', hd));
       if (subs.length > 1 && !all && ((FT === 'h' && cur === hd) || (FT === 's' && subs.includes(cur)))) subs.forEach(s => { h += it('s', s, subTxt(s), count('s', s), at('s', s), true); });
     });
-    h += it('vip', '중직자', '중직자', '', !all && FT === 'vip');
+    h += it('vip', '중직자', '중직자', DATA.filter(p => VIP.has(p.s)).length, !all && FT === 'vip');
     const order = (k, o) => uniq(k).sort((a, b) => ordBy(o, a, b));
     let html = sec('직분', h);
     const zs = order('zone', ZONE_ORDER), gu = z => { const m = /^(\d+)-/.exec(z); return m ? m[1] + '교구' : '그 밖의 구역'; };
