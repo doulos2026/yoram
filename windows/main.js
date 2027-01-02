@@ -19,9 +19,9 @@ app.userAgentFallback = app.userAgentFallback.replace(/\s(yoram-windows|전자�
 
 const TITLE = 36, MENU = 30, TOOLS = 46, BOTTOM = 28; // 제목줄, 메뉴 줄(정해진 분만), 단추 줄, 상태줄 높이 (ui/shell.html과 같게)
 const BROWN = '#5e4a3a';
-let win = null, view = null, splash = null, updateWin = null, printWin = null;
+let win = null, view = null, splash = null, updateWin = null, printWin = null, adminWin = null;
 let pending = null, postponed = false, updating = false;
-let admin = false, links = null, ready = false, readyTimer = null;
+let admin = false, ready = false, readyTimer = null;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -173,19 +173,14 @@ async function watch() {
       query = r.q; hint = r.hint;
       setAdmin(menuFor(r.role, r.name));
       if (r.ok && !ready) reveal();
-      if (admin && !links && me === watching) {
-        links = {};
-        const got = await inYoram(`new Promise(ok=>{const g=google.script.run;if(!g.getAdminLinks)return ok(null);
-          g.withSuccessHandler(ok).withFailureHandler(()=>ok(null)).getAdminLinks(TOKEN)})`);
-        if (admin && got && me === watching) links = got;
-      }
     } else if (ready) setAdmin(false);
   } finally { if (me === watching) watching = 0; tell(); }
 }
 function setAdmin(on) {
   if (admin === on) return;
-  admin = on; links = null; layout();
+  admin = on; layout();
   if (!on && printWin) printWin.close();
+  if (!on && adminWin) adminWin.close();
   tell();
 }
 function tell() {
@@ -232,8 +227,6 @@ function rightMenu(wc, p) {
   Menu.buildFromTemplate(t).popup({ window: win });
 }
 function menuItems(name) {
-  const L = links || {};
-  const go = (label, url) => ({ label, visible: !!url, click: () => { if (/^https:\/\/(docs|drive)\.google\.com\//.test(url)) openOutside(url); } });
   if (name === 'yoram') return [
     { label: '처음 화면', accelerator: 'Alt+Home', click: goHome },
     { label: '뒤로', accelerator: 'Alt+Left', click: goBack },
@@ -252,11 +245,9 @@ function menuItems(name) {
   if (name === 'edit') return [
     { label: '보고 있는 분 정보 고치기', click: editPerson },
     { label: '문자 보낼 분 고르기', click: pickPeople },
-    { type: 'separator', visible: !!L.list },
-    go('명단 시트 열기', L.list),
-    go('권한 시트 열기 (비밀번호, 기기 등록)', L.auth),
-    go('수정 기록 보기', L.log),
-    go('사진 폴더 열기', L.photos)
+    { type: 'separator' },
+    { label: '비밀번호 초기화', click: () => openAdmin('pw') },
+    { label: '기기 등록 풀기', click: () => openAdmin('dev') }
   ];
   if (name === 'print') return [
     { label: '지금 보는 명단 인쇄', accelerator: 'Ctrl+P', click: () => openPrint(false) },
@@ -276,6 +267,25 @@ async function pickPeople() {
   const ok = await inYoram('(()=>{if(!isAdmin()||!list.querySelector(".card")||q.value.trim())return false;setPick(true);return true})()');
   if (!ok) say('직분이나 구역, 기관을 먼저 골라 명단이 보일 때 다시 눌러 주세요.');
 }
+
+// ---------- 관리자 설정 ----------
+// 실제로 바꿀 수 있는 분인지는 요람 서버(chief_)가 매번 확인합니다.
+function openAdmin(mode) {
+  if (!admin) return;
+  if (adminWin) { adminWin.webContents.send('admin:mode', mode); adminWin.focus(); return; }
+  adminWin = new BrowserWindow({ parent: win, width: 560, height: 640, minWidth: 460, minHeight: 420, title: '관리자 설정', backgroundColor: '#f4f2ee',
+    icon: ui('icon.png'), webPreferences: { ...safe, preload: ui('admin-preload.js') } });
+  adminWin.setMenu(null);
+  adminWin.on('closed', () => { adminWin = null; });
+  adminWin.webContents.on('will-navigate', e => e.preventDefault());
+  adminWin.loadFile(ui('admin.html'), { query: { mode } });
+}
+ipcMain.handle('admin:call', async (e, name, args) => {
+  if (!admin || !adminWin || e.sender !== adminWin.webContents || !['chiefPeople', 'chiefSetPassword', 'chiefReleaseDevice'].includes(name)) return { error: '다시 로그인해 주세요.' };
+  const r = await inYoram(`new Promise(ok=>{const g=google.script.run;if(!g.${name})return ok({error:"요람을 새로고침(F5)한 뒤 다시 열어 주세요."});
+    g.withSuccessHandler(v=>ok({value:v})).withFailureHandler(e=>ok({error:e.message})).${name}(TOKEN,...${JSON.stringify(args.map(String))})})`, 40000);
+  return r || { error: '답이 오지 않습니다. 바뀌었는지 목록을 다시 불러와 확인해 주세요.' };
+});
 
 // ---------- 인쇄 (A5) ----------
 async function openPrint(all) {

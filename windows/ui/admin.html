@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title>관리자 설정</title><style>
+*{box-sizing:border-box}html,body{margin:0;background:#f4f2ee;color:#3a2d23;font-family:"Malgun Gothic","Noto Sans CJK KR",sans-serif;font-size:14px;word-break:keep-all}
+.tabs{position:sticky;top:0;background:#fff;border-bottom:1px solid #ddd4ca;display:flex;padding:0 14px;z-index:2}.tabs button{font:inherit;font-weight:700;color:#6e5f53;background:none;border:0;border-bottom:3px solid transparent;padding:13px 14px 10px}.tabs button.on{color:#5e4a3a;border-color:#5e4a3a}
+main{padding:14px 16px 30px}.hint{margin:0 2px 12px;color:#6e5f53;line-height:1.6}
+.p{background:#fff;border:1px solid #e4ddd5;border-radius:9px;padding:12px 14px;margin-bottom:9px}.h{display:flex;align-items:center;gap:8px;min-height:32px}.h b{font-size:15px}.h span{color:#6e5f53;font-size:12.5px;flex:1}
+button.b{font:inherit;font-size:13px;font-weight:700;padding:7px 13px;border-radius:7px;border:1px solid #cfc6bd;background:#fff;color:#5e4a3a;white-space:nowrap}button.b:hover{background:#efe8e0}button.main{background:#5e4a3a;color:#fff;border-color:#5e4a3a}button.main:hover{background:#4a392c}button.red,button.red:hover{background:#b0412f;color:#fff;border-color:#b0412f}button:disabled{opacity:.5}
+.f{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.f input{flex:1;min-width:150px;font:inherit;font-size:15px;padding:7px 10px;border:1px solid #cfc6bd;border-radius:7px}
+.d{display:flex;align-items:center;gap:8px;border-top:1px solid #efe8e0;padding-top:8px;margin-top:8px}.d span{flex:1}.m{margin-top:9px;line-height:1.55;white-space:pre-line;user-select:text}.m.bad{color:#b0412f}.m.good{color:#2f7a44;font-weight:700}
+button:focus-visible,input:focus{outline:2px solid #9ec1ea}
+</style></head><body><div class="tabs"><button data-m="pw">비밀번호 초기화</button><button data-m="dev">기기 등록 풀기</button></div>
+<main><p class="hint" id="hint"></p><div id="list"></div></main><script src="admin.js"></script></body></html>
